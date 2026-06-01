@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Withdraw Points | Lakhapati{% endblock %}
+
+{% block content %}
+<section class="game-shell">
+    <nav class="dashboard-nav">
+        <a class="nav-brand" href="{% url 'dashboard' %}">
+            <div class="brand-mark compact">L</div>
+            <strong>Lakhapati</strong>
+        </a>
+        <div class="nav-actions">
+            <a class="ghost-link-button" href="{% url 'withdraw_points' %}">Withdraw</a>
+            <a class="ghost-link-button" href="{% url 'withdraw_history' %}">History</a>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button class="ghost-button" type="submit">Logout</button>
+            </form>
+        </div>
+    </nav>
+
+    <header class="game-header">
+        <div>
+            <p class="eyebrow">Wallet</p>
+            <h1>Withdraw points</h1>
+            <p class="dashboard-subtitle">Withdraw requests stay pending until admin marks success or failed.</p>
+        </div>
+        <div class="wallet-panel">
+            <span>Available points</span>
+            <strong>{{ wallet.balance }}</strong>
+        </div>
+    </header>
+
+    <div class="game-grid">
+        <section class="play-panel">
+            <form class="auth-form" method="post">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="form-alert">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <label class="field-group">
+                    Withdraw points
+                    {{ form.amount }}
+                    {% for error in form.amount.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </label>
+                <button class="primary-button" type="submit">Request withdraw</button>
+            </form>
+        </section>
+
+        <aside class="side-panel">
+            <section>
+                <h2>Recent requests</h2>
+                <div class="leader-list">
+                    {% for withdraw in withdrawals %}
+                        <div class="leader-row">
+                            <span>{{ withdraw.amount }}</span>
+                            <strong class="status {{ withdraw.status }}">{{ withdraw.get_status_display }}</strong>
+                        </div>
+                    {% empty %}
+                        <p class="empty-text">No withdraw requests yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </aside>
+    </div>
+</section>
+{% endblock %}

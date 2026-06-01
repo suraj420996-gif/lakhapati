@@ -1,0 +1,359 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | Lakhapati{% endblock %}
+
+{% block content %}
+<section class="game-shell">
+    <nav class="dashboard-nav">
+        <div class="nav-brand">
+            <div class="brand-mark compact">L</div>
+            <strong>Lakhapati</strong>
+        </div>
+        <div class="nav-actions">
+            <a class="ghost-link-button" href="{% url 'withdraw_points' %}">Withdraw</a>
+            <a class="ghost-link-button" href="{% url 'withdraw_history' %}">History</a>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button class="ghost-button" type="submit">Logout</button>
+            </form>
+        </div>
+    </nav>
+
+    <header class="game-header">
+        <div>
+            <p class="eyebrow">User dashboard</p>
+            <h1>{{ request.user.username }}</h1>
+            <p class="dashboard-subtitle">Play color, number, or combo predictions with your points.</p>
+        </div>
+        <div class="wallet-panel">
+            <span>Available points</span>
+            <strong id="walletBalance">{{ wallet.balance }}</strong>
+        </div>
+    </header>
+
+    
+    <div class="game-grid">
+        <section class="play-panel lottery-panel">
+            <div class="lottery-topbar">
+                <button class="lottery-icon-button" type="button" aria-label="Back">‹</button>
+                <strong>Lakhapati</strong>
+                <div class="lottery-tools" aria-hidden="true">
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+
+            <div class="lottery-round">
+                <div>
+                    <button class="how-button" type="button">How to play</button>
+                    <span>WinGo 30 sec</span>
+                    <div class="recent-balls" aria-label="Recent numbers">
+                        {% for result in recent_results|slice:":5" %}
+                            <span class="mini-ball {{ result.result_color }}">{{ result.result_number }}</span>
+                        {% empty %}
+                            <span class="mini-ball green">0</span>
+                            <span class="mini-ball violet">1</span>
+                            <span class="mini-ball red">2</span>
+                            <span class="mini-ball green">3</span>
+                            <span class="mini-ball red">4</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="lottery-timer">
+                    <span>Time remaining</span>
+                    <div class="timer-boxes" aria-label="Time remaining">
+                        <strong id="timerM1">0</strong>
+                        <strong id="timerM2">0</strong>
+                        <i>:</i>
+                        <strong id="timerS1">0</strong>
+                        <strong id="timerS2">0</strong>
+                    </div>
+                    <small id="roundCode">{{ current_round.round_code }}</small>
+                    <span id="countdown" hidden>{{ current_round.seconds_left }}</span>
+                </div>
+            </div>
+
+            <form class="bet-form lottery-form" method="post" action="{% url 'dashboard' %}">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="form-alert">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="hidden-form-controls" aria-hidden="true">
+                    {{ form.bet_type }}
+                    {{ form.color }}
+                    {{ form.number }}
+                </div>
+
+                <div class="lottery-errors">
+                    {% for error in form.bet_type.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                    {% for error in form.color.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                    {% for error in form.number.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </div>
+
+                <div class="color-picks" aria-label="Choose color">
+                    <button class="color-pick green" type="button" data-bet-type="color" data-color="green">Green <span>1.9X</span></button>
+                    <button class="color-pick violet" type="button" data-bet-type="color" data-color="violet">Violet <span>4.5X</span></button>
+                    <button class="color-pick red" type="button" data-bet-type="color" data-color="red">Red <span>1.9X</span></button>
+                </div>
+
+                <div class="number-board" aria-label="Choose number">
+                    {% for value in "0123456789" %}
+                        <button class="number-pick {% cycle 'violet' 'green' 'red' 'green' 'red' 'green' 'red' 'green' 'red' 'green' %}" type="button" data-bet-type="number" data-number="{{ value }}">
+                            <strong>{{ value }}</strong>
+                            <span>9X</span>
+                        </button>
+                    {% endfor %}
+                </div>
+
+                <div class="random-row">
+                    <button class="random-button" type="button" id="randomPick">Random</button>
+                    <div class="quick-bets compact" aria-label="Quick stake buttons">
+                        <button type="button" data-stake="10">X1</button>
+                        <button type="button" data-stake="50">X5</button>
+                        <button type="button" data-stake="100">X10</button>
+                        <button type="button" data-stake="250">X25</button>
+                        <button type="button" data-stake="500">X50</button>
+                        <button type="button" data-stake="1000">X100</button>
+                    </div>
+                </div>
+
+                <div class="size-picks" aria-label="Big small quick picks">
+                    <button class="big-pick" type="button" data-bet-type="big">Big <span>1.9X</span></button>
+                    <button class="small-pick" type="button" data-bet-type="small">Small <span>1.9X</span></button>
+                </div>
+
+                <label class="field-group stake-field">
+                    Bet points
+                    {{ form.stake }}
+                    {% for error in form.stake.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+                </label>
+
+                <button class="primary-button lottery-submit" type="submit">Place Bet</button>
+            </form>
+        </section>
+
+        <aside class="side-panel">
+            <section>
+                <h2>Latest results</h2>
+                <div class="result-list" id="resultList">
+                    {% for result in recent_results %}
+                        <div class="result-row">
+                            <span class="result-dot {{ result.result_color }}"></span>
+                            <strong>{{ result.result_number }}</strong>
+                            <small>{{ result.round_code }}</small>
+                        </div>
+                    {% empty %}
+                        <p class="empty-text">No results yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+
+        </aside>
+    </div>
+
+    <section class="history-panel lottery-history">
+        <div class="history-tabs">
+            <button type="button" class="active">Game history</button>
+            <button type="button">Chart</button>
+            <button type="button">My history</button>
+        </div>
+        <h2>{{ request.user.username }} bets</h2>
+        <div class="bet-table">
+            <div class="bet-row bet-head">
+                <span>Round</span>
+                <span>Your pick</span>
+                <span>Result</span>
+                <span>Bet</span>
+                <span>Status</span>
+                <span>Win</span>
+            </div>
+            <div id="betRows">
+                {% for bet in recent_bets %}
+                    <div class="bet-row">
+                        <span>{{ bet.round.round_code }}</span>
+                        <span>
+                            {{ bet.get_bet_type_display }}
+                            {% if bet.color %}/ {{ bet.get_color_display }}{% endif %}
+                            {% if bet.number != None %}/ {{ bet.number }}{% endif %}
+                        </span>
+                        <span>
+                            {% if bet.round.result_number != None %}
+                                <span class="history-result">
+                                    <span class="result-dot {{ bet.round.result_color }}"></span>
+                                    {{ bet.round.get_result_color_display }} / {{ bet.round.result_number }}
+                                </span>
+                            {% else %}
+                                Waiting
+                            {% endif %}
+                        </span>
+                        <span>{{ bet.stake }}</span>
+                        <span class="status {{ bet.status }}">{{ bet.get_status_display }}</span>
+                        <span>{{ bet.payout }}</span>
+                    </div>
+                {% empty %}
+                    <p class="empty-text">No bets yet. Place your first prediction above.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+</section>
+
+<div class="result-popup" id="resultPopup" hidden>
+    <div class="result-popup-card">
+        <span id="popupStatus"></span>
+        <strong id="popupTitle"></strong>
+        <p id="popupText"></p>
+        <button type="button" class="primary-button" id="popupClose">OK</button>
+    </div>
+</div>
+
+<script>
+const stateUrl = "{% url 'game_state' %}";
+const countdown = document.querySelector("#countdown");
+const roundCode = document.querySelector("#roundCode");
+const walletBalance = document.querySelector("#walletBalance");
+const metricWallet = document.querySelector("#metricWallet");
+const resultList = document.querySelector("#resultList");
+const betRows = document.querySelector("#betRows");
+const betTypeInput = document.querySelector("#id_bet_type");
+const colorInput = document.querySelector("#id_color");
+const numberInput = document.querySelector("#id_number");
+const stakeInput = document.querySelector("#id_stake");
+const popup = document.querySelector("#resultPopup");
+const popupStatus = document.querySelector("#popupStatus");
+const popupTitle = document.querySelector("#popupTitle");
+const popupText = document.querySelector("#popupText");
+const popupClose = document.querySelector("#popupClose");
+const timerDigits = {
+    m1: document.querySelector("#timerM1"),
+    m2: document.querySelector("#timerM2"),
+    s1: document.querySelector("#timerS1"),
+    s2: document.querySelector("#timerS2"),
+};
+let lastNotifiedBetId = "{{ latest_settled_bet.id|default:'' }}";
+
+document.querySelectorAll("[data-stake]").forEach((button) => {
+    button.addEventListener("click", () => {
+        stakeInput.value = button.dataset.stake;
+        document.querySelectorAll("[data-stake]").forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+    });
+});
+
+document.querySelectorAll("[data-bet-type]").forEach((button) => {
+    button.addEventListener("click", () => {
+        selectPick(button);
+    });
+});
+
+document.querySelector("#randomPick").addEventListener("click", () => {
+    const numberButtons = [...document.querySelectorAll("[data-number]")];
+    const randomButton = numberButtons[Math.floor(Math.random() * numberButtons.length)];
+    selectPick(randomButton);
+});
+
+popupClose.addEventListener("click", () => {
+    popup.hidden = true;
+});
+
+function selectPick(button) {
+    betTypeInput.value = button.dataset.betType;
+    colorInput.value = button.dataset.color || "";
+    numberInput.value = button.dataset.number || "";
+
+    document.querySelectorAll("[data-bet-type]").forEach((item) => item.classList.remove("active"));
+    button.classList.add("active");
+}
+
+function syncSelectedPick() {
+    document.querySelectorAll("[data-bet-type]").forEach((item) => item.classList.remove("active"));
+
+    let selector = "";
+    if (betTypeInput.value === "color" && colorInput.value) {
+        selector = `[data-bet-type="color"][data-color="${colorInput.value}"]`;
+    } else if (numberInput.value !== "") {
+        selector = `[data-number="${numberInput.value}"]`;
+    } else if (betTypeInput.value === "big" || betTypeInput.value === "small") {
+        selector = `[data-bet-type="${betTypeInput.value}"]`;
+    }
+
+    const selected = selector ? document.querySelector(selector) : null;
+    if (selected) {
+        selected.classList.add("active");
+    }
+}
+
+function updateTimerDisplay(totalSeconds) {
+    const safeSeconds = Math.max(0, Number(totalSeconds) || 0);
+    const minutes = String(Math.floor(safeSeconds / 60)).padStart(2, "0").slice(-2);
+    const seconds = String(safeSeconds % 60).padStart(2, "0");
+    timerDigits.m1.textContent = minutes[0];
+    timerDigits.m2.textContent = minutes[1];
+    timerDigits.s1.textContent = seconds[0];
+    timerDigits.s2.textContent = seconds[1];
+}
+
+function showResultPopup(bet) {
+    const won = bet.status === "won";
+    popup.className = `result-popup ${won ? "won" : "lost"}`;
+    popupStatus.textContent = won ? "WIN" : "LOSS";
+    popupTitle.textContent = won ? "You win!" : "You lost";
+    popupText.textContent = won
+        ? `Round ${bet.round}: ${bet.payout} points added to your wallet.`
+        : `Round ${bet.round}: your ${bet.stake} bet points were cut.`;
+    popup.hidden = false;
+}
+
+async function refreshState() {
+    const response = await fetch(stateUrl, {headers: {"X-Requested-With": "XMLHttpRequest"}});
+    if (!response.ok) {
+        return;
+    }
+
+    const data = await response.json();
+    countdown.textContent = data.seconds_left;
+    updateTimerDisplay(data.seconds_left);
+    roundCode.textContent = data.round;
+    walletBalance.textContent = data.wallet;
+    if (metricWallet) {
+        metricWallet.textContent = data.wallet;
+    }
+
+    if (data.latest_bet && String(data.latest_bet.id) !== String(lastNotifiedBetId)) {
+        lastNotifiedBetId = data.latest_bet.id;
+        showResultPopup(data.latest_bet);
+    }
+
+    resultList.innerHTML = data.recent_results.length
+        ? data.recent_results.map((item) => `
+            <div class="result-row">
+                <span class="result-dot ${item.color}"></span>
+                <strong>${item.number}</strong>
+                <small>${item.round}</small>
+            </div>
+        `).join("")
+        : '<p class="empty-text">No results yet.</p>';
+
+    betRows.innerHTML = data.recent_bets.length
+        ? data.recent_bets.map((bet) => `
+            <div class="bet-row">
+                <span>${bet.round}</span>
+                <span>${bet.pick}</span>
+                <span>${bet.result_number === null || bet.result_number === undefined
+                    ? "Waiting"
+                    : '<span class="history-result"><span class="result-dot ' + bet.result_color + '"></span>' + bet.result + '</span>'}
+                </span>
+                <span>${bet.stake}</span>
+                <span class="status ${bet.status}">${bet.status_label}</span>
+                <span>${bet.payout}</span>
+            </div>
+        `).join("")
+        : '<p class="empty-text">No bets yet. Place your first prediction above.</p>';
+}
+
+syncSelectedPick();
+updateTimerDisplay(countdown.textContent);
+setInterval(refreshState, 3000);
+</script>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block title %}Login | Lakhapati{% endblock %}
+
+{% block content %}
+<section class="auth-shell">
+    <div class="brand-panel">
+        <div class="brand-mark">L</div>
+        <p class="eyebrow">Lakhapati game</p>
+        <h3> high risk high profit jeet ki shuruaat yahin se karo</h3>
+        <p class="brand-copy">Color, number, big aur small prediction </p>
+        <section class="home-winners">
+            <h2>Top winners</h2>
+            {% if top_winners %}
+                <div class="winner-slider">
+                    <div class="winner-track" id="winnerTrack">
+                        {% for winner in top_winners %}
+                            <div class="leader-row winner-slide{% if forloop.first %} active{% endif %}">
+                                <span>{{ forloop.counter }}. {{ winner.username }}</span>
+                                <strong>{{ winner.balance }}</strong>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% else %}
+                <p class="empty-text">No winners yet.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <div class="auth-card">
+        <div class="auth-header">
+            <p class="eyebrow">Login</p>
+            <h2>Enter your account</h2>
+        </div>
+
+        <form method="post" action="{% url 'home' %}" class="auth-form" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-alert">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <label class="field-group" for="{{ field.id_for_label }}">
+                    <span>{{ field.label }}</span>
+                    {{ field }}
+                    {% for error in field.errors %}
+                        <small class="field-error">{{ error }}</small>
+                    {% endfor %}
+                </label>
+            {% endfor %}
+
+            <button class="primary-button" type="submit">Login</button>
+        </form>
+
+        <p class="switch-link">
+            New user? <a href="{% url 'register' %}">Register here</a>
+        </p>
+    </div>
+</section>
+
+<script>
+const winnerTrack = document.querySelector("#winnerTrack");
+const winnerSlides = document.querySelectorAll(".winner-slide");
+let winnerIndex = 0;
+
+if (winnerSlides.length > 1) {
+    const slideNextWinner = () => {
+        const slideGap = Number.parseFloat(getComputedStyle(winnerTrack).rowGap) || 0;
+        const slideHeight = winnerSlides[0].offsetHeight + slideGap;
+        winnerIndex = (winnerIndex + 1) % winnerSlides.length;
+        winnerTrack.style.transform = `translateY(-${winnerIndex * slideHeight}px)`;
+    };
+
+    setInterval(() => {
+        slideNextWinner();
+    }, 2200);
+}
+</script>
+{% endblock %}

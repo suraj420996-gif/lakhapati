@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}Register | Lakhapati{% endblock %}
+
+{% block content %}
+<section class="auth-shell">
+    <div class="brand-panel">
+        <div class="brand-mark">L</div>
+        <p class="eyebrow">Create access</p>
+        <h1>Start with a secure account</h1>
+        <p class="brand-copy">Register once and move straight into your Lakhapati dashboard.</p>
+    </div>
+
+    <div class="auth-card">
+        <div class="auth-header">
+            <p class="eyebrow">Register</p>
+            <h2>Create your account</h2>
+        </div>
+
+        <form method="post" class="auth-form" novalidate>
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="form-alert">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <label class="field-group" for="{{ field.id_for_label }}">
+                    <span>{{ field.label }}</span>
+                    {{ field }}
+                    {% if field.help_text %}
+                        <small class="field-help">{{ field.help_text }}</small>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <small class="field-error">{{ error }}</small>
+                    {% endfor %}
+                </label>
+            {% endfor %}
+
+            <button class="primary-button" type="submit">Create account</button>
+        </form>
+
+        <p class="switch-link">
+            Already registered? <a href="{% url 'login' %}">Login</a>
+        </p>
+    </div>
+</section>
+{% endblock %}

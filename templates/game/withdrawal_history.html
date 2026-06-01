@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}Withdrawal History | Lakhapati{% endblock %}
+
+{% block content %}
+<section class="game-shell">
+    <nav class="dashboard-nav">
+        <a class="nav-brand" href="{% url 'dashboard' %}">
+            <div class="brand-mark compact">L</div>
+            <strong>Lakhapati</strong>
+        </a>
+        <div class="nav-actions">
+            <a class="ghost-link-button" href="{% url 'withdraw_points' %}">Withdraw</a>
+            <a class="ghost-link-button" href="{% url 'withdraw_history' %}">History</a>
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button class="ghost-button" type="submit">Logout</button>
+            </form>
+        </div>
+    </nav>
+
+    <header class="game-header">
+        <div>
+            <p class="eyebrow">Wallet</p>
+            <h1>Withdrawal history</h1>
+        </div>
+    </header>
+
+    <section class="history-panel">
+        <div class="bet-table">
+            <div class="bet-row withdraw-row bet-head">
+                <span>Amount</span>
+                <span>Status</span>
+                <span>Requested</span>
+                <span>Processed</span>
+            </div>
+            {% for withdraw in withdrawals %}
+                <div class="bet-row withdraw-row">
+                    <span>{{ withdraw.amount }}</span>
+                    <span class="status {{ withdraw.status }}">{{ withdraw.get_status_display }}</span>
+                    <span>{{ withdraw.created_at }}</span>
+                    <span>{{ withdraw.processed_at|default:'-' }}</span>
+                </div>
+            {% empty %}
+                <p class="empty-text">No withdrawal history.</p>
+            {% endfor %}
+        </div>
+    </section>
+</section>
+{% endblock %}
